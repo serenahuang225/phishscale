@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: phishscale
+      POSTGRES_PASSWORD: phishscale
+      POSTGRES_DB: phishscale
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  rspamd:
+    image: rspamd/rspamd:latest
+    ports:
+      - "127.0.0.1:11333:11333"
+
+volumes:
+  pgdata:

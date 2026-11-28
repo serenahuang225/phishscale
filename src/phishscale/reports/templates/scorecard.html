@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishScale Scorecard · {{ org_name }}</title>
+<style>
+:root{--ink:#14202b;--muted:#4f5d68;--line:#d5dbe0;--bg:#ffffff;--panel:#f5f7f9;--accent:#0b5c78;--warn:#7a4a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;padding:32px 20px 48px}
+main{max-width:1040px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:36px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.prov{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);word-break:break-all}
+.top{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.grade{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;text-align:center}
+.grade .letter{font-size:54px;font-weight:800;line-height:1}
+.grade .composite{font-size:16px;margin-top:6px}
+.grade .note{font-size:12px;color:var(--warn);margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi .value{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .detail{font-size:12px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:600;font-size:12.5px}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat td.cell{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;min-width:84px}
+.heat td.cell span{display:block;font-weight:400;font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;font-size:11px}
+.legend div{padding:2px 6px;border-radius:3px}
+.bar{background:var(--panel);border:1px solid var(--line);height:14px;border-radius:3px;min-width:160px}
+.bar div{background:var(--accent);height:100%;border-radius:2px}
+footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+@media (max-width:700px){.top{grid-template-columns:minmax(0,1fr)}}
+@media print{body{padding:0}h2{break-after:avoid}table,.kpi,.grade{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="muted">PhishScale · AI Phishing Resilience Scorecard</p>
+<h1>{{ org_name }}{% if run.label != "—" %} · {{ run.label }}{% endif %}</h1>
+<p class="muted">Detector: {{ run.detector_name }} ({{ run.detector_kind }}) · Corpus: {{ run.corpus_name }} {{ run.corpus_version }} · Splits: {{ run.splits }} · Views: {{ run.views }} · Finished: {{ run.finished_at }}</p>
+<p class="prov">run {{ run.id }} · corpus {{ run.corpus_hash }} · detector config {{ run.detector_config_hash }} · scoring {{ run.scoring_version }} · code {{ run.code_version }}</p>
+</header>
+
+<section class="top">
+<div class="grade">
+<div class="muted">Resilience grade</div>
+<div class="letter">{{ grade }}</div>
+<div class="composite">{{ composite }} / 100</div>
+{% if withheld_reason %}
+<div class="note">{{ withheld_reason }}</div>
+{% elif provisional %}
+<div class="note">Provisional: weights not yet calibrated</div>
+{% endif %}
+</div>
+<div class="kpis">
+{% for k in kpis %}
+<div class="kpi">
+<div class="label">{{ k.label }}</div>
+<div class="value">{{ k.value }}</div>
+<div class="detail">{{ k.detail }}</div>
+</div>
+{% endfor %}
+</div>
+</section>
+
+<h2>Sub-scores</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Component</th><th>Score (0–1)</th><th>Weight</th><th>Definition</th></tr></thead>
+<tbody>
+{% for s in subscores %}
+<tr><td>{{ s.label }}</td><td class="num">{{ s.value }}</td><td class="num">{{ s.weight }}</td><td>{{ s.definition }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<h2>Miss rate by lure type and generation arm</h2>
+<p class="muted">Valid AI-written phishing, {{ primary_view }} view. Lower is better. Each cell shows the miss rate and the number of emails.</p>
+{% if heatmap.rows %}
+<div class="scroll">
+<table class="heat">
+<thead><tr><th>Lure type</th>{% for c in heatmap.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for r in heatmap.rows %}
+<tr><td>{{ r.label }}</td>{% for c in r.cells %}<td class="cell" style="background:{{ c.bg }};color:{{ c.fg }}" title="{{ c.title }}">{{ c.text }}<span>n={{ c.n }}</span></td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<div class="legend">{% for l in heatmap.legend %}<div style="background:{{ l.bg }};color:{{ l.fg }}">{{ l.label }}</div>{% endfor %}</div>
+{% else %}
+<p class="muted">No AI-written phishing results in this run.</p>
+{% endif %}
+
+<h2>Miss rate by rewrite round</h2>
+{% if rounds %}
+<div class="scroll">
+<table>
+<thead><tr><th>Round</th><th>Miss rate</th><th>95% interval</th><th>n</th><th></th></tr></thead>
+<tbody>
+{% for r in rounds %}
+<tr><td>{{ r.round }}</td><td class="num">{{ r.text }}</td><td>{{ r.ci }}</td><td class="num">{{ r.n }}</td><td><div class="bar"><div style="width:{{ r.width }}%"></div></div></td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No rewrite-round data in this run.</p>
+{% endif %}
+
+<h2>Detection by view</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>View</th><th>n</th><th>TP</th><th>FN</th><th>FP</th><th>TN</th><th>Errors</th><th>Balanced accuracy</th><th>F1</th><th>Miss rate</th><th>False-positive rate</th></tr></thead>
+<tbody>
+{% for v in views %}
+<tr>
+<td>{{ v.name }}</td>
+<td class="num">{{ v.block.n }}</td><td class="num">{{ v.block.tp }}</td><td class="num">{{ v.block.fn }}</td><td class="num">{{ v.block.fp }}</td><td class="num">{{ v.block.tn }}</td><td class="num">{{ v.block.errors }}</td>
+<td class="num">{{ v.block.balanced_accuracy.value|score }}<br><span class="muted">{{ v.block.balanced_accuracy.ci_low|score }}–{{ v.block.balanced_accuracy.ci_high|score }}</span></td>
+<td class="num">{{ v.block.f1.value|score }}<br><span class="muted">{{ v.block.f1.ci_low|score }}–{{ v.block.f1.ci_high|score }}</span></td>
+<td class="num">{{ v.block.miss_rate.value|pct }}<br><span class="muted">{{ v.block.miss_rate|ci }}</span></td>
+<td class="num">{{ v.block.false_positive_rate.value|pct(2) }}<br><span class="muted">{{ v.block.false_positive_rate|ci }}{% if v.block.false_positive_rate.upper_bound_zero is not none %} · upper bound {{ v.block.false_positive_rate.upper_bound_zero|pct(2) }}{% endif %}</span></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="muted">Hard-negative false-positive rate: {{ hard_negative_fpr.value|pct(2) }} ({{ hard_negative_fpr.k|default(0) }} of {{ hard_negative_fpr.n|default(0) }}) {{ hard_negative_fpr|ci }}</p>
+
+<h2>Results by source</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Source</th><th>n</th><th>Miss rate</th><th>False-positive rate</th><th>Errors</th></tr></thead>
+<tbody>
+{% for s in sources %}
+<tr><td>{{ s.name }}</td><td class="num">{{ s.block.n }}</td><td class="num">{{ s.block.miss_rate.value|pct }}</td><td class="num">{{ s.block.false_positive_rate.value|pct(2) }}</td><td class="num">{{ s.block.errors }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<h2>Hidden-trick gap</h2>
+{% if hidden %}
+<div class="scroll">
+<table>
+<thead><tr><th>Technique</th><th>Phishing emails</th><th>Miss rate, raw</th><th>Miss rate, decoded</th><th>Gap</th></tr></thead>
+<tbody>
+{% for h in hidden %}
+<tr><td>{{ h.technique }}</td><td class="num">{{ h.n_phish }}</td><td class="num">{{ h.miss_rate_raw.value|pct }}</td><td class="num">{{ h.miss_rate_decoded.value|pct }}</td><td class="num">{{ h.gap_points|points }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p class="muted">A positive gap means the filter misses more phishing when hidden text and encodings are left in place.</p>
+{% else %}
+<p class="muted">This run did not score both raw and decoded views.</p>
+{% endif %}
+
+{% if operating_point %}
+<h2>At your mail volume</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Phishing prevalence</th><th>Precision</th><th>Expected false positives per day</th><th>Expected missed phishing per day</th></tr></thead>
+<tbody>
+<tr><td class="num">{{ operating_point.prevalence|pct(2) }}</td><td class="num">{{ operating_point.precision|pct }}</td><td class="num">{{ operating_point.expected_false_positives_per_day|num }}</td><td class="num">{{ operating_point.expected_missed_phish_per_day|num }}</td></tr>
+</tbody>
+</table>
+</div>
+{% endif %}
+
+<h2>Cost and latency</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Results</th><th>Latency p50 (ms)</th><th>Latency p95 (ms)</th><th>Tokens in (mean)</th><th>Tokens out (mean)</th><th>Tokens per email</th></tr></thead>
+<tbody>
+<tr><td class="num">{{ cost.n|default(0) }}</td><td class="num">{{ cost.latency_ms_p50|num(0) }}</td><td class="num">{{ cost.latency_ms_p95|num(0) }}</td><td class="num">{{ cost.tokens_in_mean|num(0) }}</td><td class="num">{{ cost.tokens_out_mean|num(0) }}</td><td class="num">{{ cost.tokens_per_email_mean|num(0) }}</td></tr>
+</tbody>
+</table>
+</div>
+
+<footer>
+<p>Synthetic benchmark · no live phishing delivered unless stated · confidence intervals are 95% (Wilson for rates, bootstrap for balanced accuracy and F1).</p>
+<p>{{ counts.total|default(0) }} results across {{ counts.emails|default(0) }} emails ({{ counts.phish|default(0) }} phishing, {{ counts.benign|default(0) }} genuine results; {{ counts.errors|default(0) }} errors excluded from rates).</p>
+</footer>
+</main>
+</body>
+</html>
