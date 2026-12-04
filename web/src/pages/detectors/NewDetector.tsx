@@ -8,6 +8,7 @@ import { Button, Card, ErrorBox, Field, JsonEditor, PageHeader, parseJsonObject 
 import { useAsync } from "../../hooks";
 import { useLookups } from "../../lookups";
 import { CONFIG_TEMPLATES, CONTRACT_EXAMPLE, KIND_INFO, META_TEMPLATES, pretty } from "./templates";
+import { TestingPermissionNotice } from "./TestingPermissionNotice";
 
 export function NewDetector() {
   const { isAdmin } = useAuth();
@@ -90,6 +91,7 @@ export function NewDetector() {
             ))}
           </div>
         </Card>
+        {kind === "mailbox" ? <TestingPermissionNotice /> : null}
         <Card title="Details">
           <div className="form-grid">
             <Field label="Organization">

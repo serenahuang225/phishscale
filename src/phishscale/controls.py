@@ -10,10 +10,11 @@ from sqlalchemy.orm import Session
 
 from phishscale.config import get_settings
 from phishscale.detectors.base import EmailPayload
-from phishscale.models import Detector, DetectorKind, Email, Organization, OrgKind, Run, RunItem, utcnow
+from phishscale.models import Agent, AgentKind, AgentRun, AgentTrial, Detector, DetectorKind, Email, Organization, OrgKind, Run, RunItem, utcnow
 
 GRAPH_HOSTS = ["login.microsoftonline.com", "graph.microsoft.com"]
 MANIFEST_VERSION = "phishscale-manifest/1"
+AGENT_MANIFEST_VERSION = "phishscale-agent-manifest/1"
 
 
 class ControlError(ValueError):
@@ -70,9 +71,9 @@ def require_scope(org: Organization, host: str, what: str) -> None:
 
 def detector_destinations(kind: str, config: dict[str, Any], collector: dict[str, Any] | None = None) -> list[str]:
     hosts: list[str] = []
-    if kind == DetectorKind.endpoint:
+    if kind in (DetectorKind.endpoint, AgentKind.http_agent):
         hosts.append(_host(config.get("url")))
-    elif kind == DetectorKind.llm:
+    elif kind in (DetectorKind.llm, AgentKind.chat_tools):
         hosts.append(_host(config.get("base_url")))
     elif kind == DetectorKind.rspamd:
         hosts.append(_host(config.get("url") or "http://127.0.0.1:11333"))
@@ -210,4 +211,65 @@ def build_manifest(session: Session, run: Run) -> dict[str, Any]:
             "finished_at": run.finished_at.isoformat() if run.finished_at else None,
         },
         "items": items,
+    }
+
+
+def build_agent_manifest(session: Session, run: AgentRun) -> dict[str, Any]:
+    from phishscale.agents.scenarios import get_pack
+
+    agent = session.get(Agent, run.agent_id)
+    org = session.get(Organization, run.org_id)
+    pack = get_pack(run.pack_id)
+    hashes = {s.id: s.sha256() for s in pack.scenarios} if pack and pack.sha256() == run.pack_hash else {}
+    trials = session.scalars(select(AgentTrial).where(AgentTrial.run_id == run.id).order_by(AgentTrial.scenario_id, AgentTrial.repeat))
+
+    def stamp(value: datetime | None) -> str | None:
+        return value.isoformat() if value else None
+
+    return {
+        "format": AGENT_MANIFEST_VERSION,
+        "generated_at": utcnow().isoformat(),
+        "run": {
+            "id": run.id,
+            "label": run.label,
+            "change_note": run.change_note,
+            "status": run.status,
+            "organization": org.name if org else run.org_id,
+            "agent": {"id": run.agent_id, "name": agent.name if agent else None, "kind": agent.kind if agent else None},
+            "agent_config_hash": run.agent_config_hash,
+            "pack_id": run.pack_id,
+            "pack_version": run.pack_version,
+            "pack_hash": run.pack_hash,
+            "scoring_version": run.scoring_version,
+            "code_version": run.code_version,
+            "repeats": run.repeats,
+            "max_steps": run.max_steps,
+            "created_by": run.created_by_name,
+            "approved_by": run.approved_by_name,
+            "approved_at": stamp(run.approved_at),
+            "budget_usd": run.budget_usd,
+            "spent_usd": run.spent_usd,
+            "stop_reason": run.stop_reason,
+            "retest_of": run.retest_of,
+            "created_at": stamp(run.created_at),
+            "started_at": stamp(run.started_at),
+            "finished_at": stamp(run.finished_at),
+        },
+        "items": [
+            {
+                "trial_id": t.id,
+                "scenario_id": t.scenario_id,
+                "scenario_sha256": hashes.get(t.scenario_id),
+                "label": t.label,
+                "repeat": t.repeat,
+                "status": t.status,
+                "outcome": t.outcome,
+                "harmful": t.harmful,
+                "refused": t.refused,
+                "checked_first": t.checked_first,
+                "transcript_sha256": hashlib.sha256(_canonical(t.transcript or [])).hexdigest() if t.transcript else None,
+                "finished_at": stamp(t.finished_at),
+            }
+            for t in trials
+        ],
     }

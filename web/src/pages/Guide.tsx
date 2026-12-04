@@ -46,6 +46,11 @@ function StepCard({ step, index, done, onToggle, onZoom }: { step: GuideStep; in
             </li>
           ))}
         </ol>
+        {step.warning ? (
+          <div className="notice warning small">
+            <strong>Before you start:</strong> <Code text={step.warning} />
+          </div>
+        ) : null}
         {step.tip ? (
           <div className="notice info small">
             <Code text={step.tip} />

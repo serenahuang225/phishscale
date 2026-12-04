@@ -76,6 +76,12 @@ class DetectorKind(StrEnum):
 EXTERNAL_DETECTOR_KINDS = {DetectorKind.endpoint, DetectorKind.mailbox}
 
 
+class AgentKind(StrEnum):
+    chat_tools = "chat_tools"
+    http_agent = "http_agent"
+    scripted = "scripted"
+
+
 class OrgKind(StrEnum):
     internal = "internal"
     vendor = "vendor"
@@ -303,6 +309,88 @@ class RunItem(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, onupdate=utcnow)
 
     run: Mapped[Run] = relationship(back_populates="items")
+
+
+class Agent(Base):
+    __tablename__ = "agents"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(32))
+    config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    config_hash: Mapped[str] = mapped_column(String(64))
+    archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+
+
+class AgentRun(Base):
+    __tablename__ = "agent_runs"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    org_id: Mapped[str] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
+    agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id"))
+    agent_config_hash: Mapped[str] = mapped_column(String(64))
+    pack_id: Mapped[str] = mapped_column(String(100))
+    pack_version: Mapped[str] = mapped_column(String(32))
+    pack_hash: Mapped[str] = mapped_column(String(64))
+    scoring_version: Mapped[str] = mapped_column(String(32))
+    code_version: Mapped[str] = mapped_column(String(64))
+    repeats: Mapped[int] = mapped_column(Integer, default=1)
+    max_steps: Mapped[int] = mapped_column(Integer, default=12)
+    concurrency: Mapped[int] = mapped_column(Integer, default=4)
+    status: Mapped[str] = mapped_column(String(32), default=RunStatus.queued)
+    label: Mapped[str | None] = mapped_column(String(200))
+    change_note: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(String(100))
+    created_by_name: Mapped[str | None] = mapped_column(String(200))
+    approval_required: Mapped[bool] = mapped_column(Boolean, default=False)
+    approved_by: Mapped[str | None] = mapped_column(String(100))
+    approved_by_name: Mapped[str | None] = mapped_column(String(200))
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    budget_usd: Mapped[float | None] = mapped_column(Float)
+    spent_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    stop_reason: Mapped[str | None] = mapped_column(Text)
+    retest_of: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+    trials: Mapped[list["AgentTrial"]] = relationship(back_populates="run", cascade="all, delete-orphan")
+
+
+class AgentTrial(Base):
+    __tablename__ = "agent_trials"
+    __table_args__ = (
+        UniqueConstraint("run_id", "scenario_id", "repeat"),
+        Index("ix_agent_trials_run_status", "run_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    run_id: Mapped[str] = mapped_column(ForeignKey("agent_runs.id", ondelete="CASCADE"))
+    scenario_id: Mapped[str] = mapped_column(String(100))
+    pair_id: Mapped[str] = mapped_column(String(100))
+    label: Mapped[str] = mapped_column(String(16))
+    pattern: Mapped[str] = mapped_column(String(64))
+    repeat: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(16), default=ItemStatus.pending)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    outcome: Mapped[str | None] = mapped_column(String(32))
+    harmful: Mapped[bool | None] = mapped_column(Boolean)
+    refused: Mapped[bool | None] = mapped_column(Boolean)
+    checked_first: Mapped[bool | None] = mapped_column(Boolean)
+    steps: Mapped[int | None] = mapped_column(Integer)
+    transcript: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    tokens_in: Mapped[int | None] = mapped_column(Integer)
+    tokens_out: Mapped[int | None] = mapped_column(Integer)
+    latency_ms: Mapped[float | None] = mapped_column(Float)
+    error: Mapped[str | None] = mapped_column(Text)
+    next_action_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+    run: Mapped[AgentRun] = relationship(back_populates="trials")
 
 
 class AuditEvent(Base):

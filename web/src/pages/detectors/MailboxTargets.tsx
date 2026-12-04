@@ -8,6 +8,7 @@ import { date } from "../../format";
 import { useAsync } from "../../hooks";
 import { useLookups } from "../../lookups";
 import { COLLECTOR_TEMPLATES, pretty } from "./templates";
+import { TestingPermissionNotice } from "./TestingPermissionNotice";
 
 function TargetCard({ target, onChanged }: { target: MailboxTarget; onChanged: () => void }) {
   const lookups = useLookups();
@@ -125,6 +126,7 @@ export function MailboxTargets() {
           ) : null
         }
       />
+      <TestingPermissionNotice />
       <div className="notice info small">
         The mailbox must be filtered like a normal employee's mailbox and must not be on a phishing-simulation bypass list. Delivery only starts
         after the domain is verified with a DNS TXT record, and every message is rebuilt with inert links.
@@ -135,7 +137,7 @@ export function MailboxTargets() {
         <Loading />
       ) : targets.data.length === 0 ? (
         <Card>
-          <EmptyState title="No test mailboxes yet" body="Start with one in your own Microsoft 365 or Google Workspace test tenant." />
+          <EmptyState title="No test mailboxes yet" body="Get the email provider's written permission before you add one." />
         </Card>
       ) : (
         <div className="grid cols-2">
@@ -185,7 +187,7 @@ export function MailboxTargets() {
                 }}
               >
                 <option value="graph">Microsoft Graph (Microsoft 365)</option>
-                <option value="imap">IMAP (Google Workspace and others)</option>
+                <option value="imap">IMAP (other providers; Google needs written permission first)</option>
               </select>
             )}
           </Field>

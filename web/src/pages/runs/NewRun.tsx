@@ -7,6 +7,7 @@ import { Badge, Button, Card, CheckboxGroup, ErrorBox, Field, PageHeader } from 
 import { useToast } from "../../components/toast";
 import { useAsync } from "../../hooks";
 import { useLookups } from "../../lookups";
+import { TestingPermissionNotice } from "../detectors/TestingPermissionNotice";
 import { parseNumber } from "./shared";
 
 const MAILBOX_CAP = 2000;
@@ -182,6 +183,7 @@ export function NewRun() {
           </div>
         </Card>
 
+        {isMailbox ? <TestingPermissionNotice /> : null}
         {isMailbox ? (
           <div className="notice info">
             Mailbox runs deliver inert test emails to the verified test mailbox one at a time, at the rate set on the detector. Each email is

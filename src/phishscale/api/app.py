@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from phishscale import __version__
-from phishscale.api.routes import audit, corpora, detectors, orgs, runs
+from phishscale.api.routes import agents, audit, corpora, detectors, orgs, runs
 from phishscale.config import get_settings
 from phishscale.db import init_db
 
@@ -31,7 +31,7 @@ def create_app() -> FastAPI:
     def healthz() -> dict[str, str]:
         return {"status": "ok", "version": __version__}
 
-    for module in (orgs, corpora, detectors, runs, audit):
+    for module in (orgs, corpora, detectors, runs, agents, audit):
         app.include_router(module.router, prefix="/v1")
 
     web_dist = Path(get_settings().web_dist) if get_settings().web_dist else DEFAULT_WEB_DIST

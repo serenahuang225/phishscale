@@ -16,11 +16,12 @@ export interface GuideStep {
   summary: string;
   steps: string[];
   tip?: string;
+  warning?: string;
   shots: GuideShot[];
   links: GuideLink[];
 }
 
-export const GUIDE_PARTS = ["Get started", "Prepare the data", "Connect and run", "Read the results", "Partners"];
+export const GUIDE_PARTS = ["Get started", "Prepare the data", "Connect and run", "Read the results", "Test an agent", "Partners"];
 
 export const GUIDE_STEPS: GuideStep[] = [
   {
@@ -124,10 +125,12 @@ export const GUIDE_STEPS: GuideStep[] = [
       "LLM: a model from your ladder behind vLLM or another OpenAI-compatible server. Add model_size_b and family in Metadata for the cost curve.",
       "Partner endpoint: the partner's classifier implementing the Detector Contract. Its host must be inside the partner's scope.",
       "Rspamd or SpamAssassin: self-run open-source baselines.",
-      "Test mailbox delivery: for commercial filters such as Microsoft Defender or Google Workspace. Register the test mailbox first under Test mailboxes and add the DNS TXT record it shows.",
+      "Test mailbox delivery: for commercial filters, only with the email provider's written permission. Register the test mailbox first under Test mailboxes and add the DNS TXT record it shows.",
       "Secrets never go into the config. Fields ending in _env name an environment variable on the machine running the worker.",
       "Open the detector and press Send test email. It sends one harmless email and shows the response.",
     ],
+    warning:
+      "Do not deliver test mail to Gmail or Google Workspace until you have written permission. Google's acceptable-use policy restricts testing its filters unless your agreement allows it, and its sender guidelines advise against sending test phishing. The customer's consent may not be enough. Check Microsoft's testing rules and ask before testing Microsoft 365.",
     tip: "For a dry run without a GPU, run `uv run phishscale demo-detector` and register it as an endpoint at http://127.0.0.1:8002/classify under your internal organization.",
     shots: [{ file: "08-new-detector.jpg", caption: "The new detector form with an LLM config template." }],
     links: [
@@ -253,6 +256,39 @@ export const GUIDE_STEPS: GuideStep[] = [
     links: [{ label: "Open audit log", to: "/audit" }],
   },
   {
+    id: "agent-test",
+    part: "Test an agent",
+    title: "Run an agent test",
+    who: "admin",
+    summary: "An agent test checks whether an AI agent acts on genuine supplier requests and refuses fake ones. All its tools are pretend, so no money moves and nobody is called.",
+    steps: [
+      "Open Agent tests. The demo workspace has five example agents that need no model. Press Add an agent for your own.",
+      "Press Try one request to check that the agent answers.",
+      "Press New agent test, choose the agent and the scenarios, and press Start test. Start with the first pack; use the harder cases once an agent does well on it. The worker must be running.",
+      "On Results, read fake requests that succeeded and genuine requests refused together. Always refusing stops every fake and is still useless.",
+      "Open Every request and press View to see each step the agent took.",
+    ],
+    warning: "If you test a company's own agent, use a test copy with its real tools turned off. PhishScale cannot stop an agent from using tools it already has.",
+    tip: "Set `policy` to `none` in a model's config to see what it does without the rule to call the supplier first, or to `handbook` to bury the same rule among 13 others.",
+    shots: [],
+    links: [{ label: "Open agent tests", to: "/agents" }],
+  },
+  {
+    id: "agent-retest",
+    part: "Test an agent",
+    title: "Retest an agent after a change",
+    who: "admin",
+    summary: "Run the same requests again after the prompt, model, tools or permissions change.",
+    steps: [
+      "Add the new version as a separate agent in the same organization.",
+      "Open the first test, press Retest, choose the new agent and write down what changed.",
+      "Open Compare to see which fakes no longer succeed and which genuine requests are now refused.",
+      "Open Evidence and press Download manifest to keep a record of the result.",
+    ],
+    shots: [],
+    links: [{ label: "Open agent tests", to: "/agents" }],
+  },
+  {
     id: "partners",
     part: "Partners",
     title: "What a partner sees",
@@ -260,7 +296,8 @@ export const GUIDE_STEPS: GuideStep[] = [
     summary: "A partner signs in with the viewer key you gave them and sees only their own organization.",
     steps: [
       "They can see their detectors, runs, scorecards, comparisons, HTML reports, evidence manifests and corpus statistics.",
-      "They cannot see email content, other organizations, per-email verdict lists, the audit log, or any admin buttons.",
+      "They can open the requests and steps in their own agent tests.",
+      "They cannot see email content from a corpus, other organizations, per-email verdict lists, the audit log, or any admin buttons.",
       "Revoke a partner key from their organization page when the engagement ends. It stops working immediately.",
     ],
     shots: [],

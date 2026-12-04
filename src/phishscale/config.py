@@ -29,9 +29,9 @@ class Settings(BaseSettings):
         if mode == "none":
             return set()
         if mode == "all":
-            return {"endpoint", "llm", "spamassassin", "rspamd", "mailbox"}
+            return {"endpoint", "llm", "spamassassin", "rspamd", "mailbox", "chat_tools", "http_agent"}
         if mode == "external":
-            return {"endpoint", "mailbox"}
+            return {"endpoint", "mailbox", "http_agent"}
         return {"mailbox"}
 
     @property

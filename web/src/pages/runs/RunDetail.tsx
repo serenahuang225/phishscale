@@ -8,6 +8,7 @@ import { useToast } from "../../components/toast";
 import { date, duration, num, shortHash, shortId, usd } from "../../format";
 import { useAction, useAsync } from "../../hooks";
 import { useLookups } from "../../lookups";
+import { TestingPermissionNotice } from "../detectors/TestingPermissionNotice";
 import { CompareTab } from "./CompareTab";
 import { EvidenceTab } from "./EvidenceTab";
 import { ItemsTab } from "./ItemsTab";
@@ -135,6 +136,7 @@ export function RunDetail() {
       />
       <ErrorBox error={actionError} />
 
+      {r.status === "awaiting_approval" && lookups.detector(r.detector_id)?.kind === "mailbox" ? <TestingPermissionNotice /> : null}
       {r.status === "awaiting_approval" ? (
         <div className="notice warning">
           <div className="row between">
