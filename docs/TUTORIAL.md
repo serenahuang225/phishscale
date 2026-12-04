@@ -34,9 +34,14 @@ Before you start, run the API with `uv run phishscale serve` and the worker with
 13. [Compare detectors on the cost curve](#13-compare-detectors-on-the-cost-curve)
 14. [Check the audit log](#14-check-the-audit-log)
 
+**Test an agent**
+
+15. [Run an agent test](#15-run-an-agent-test)
+16. [Retest an agent after a change](#16-retest-an-agent-after-a-change)
+
 **Partners**
 
-15. [What a partner sees](#15-what-a-partner-sees)
+17. [What a partner sees](#17-what-a-partner-sees)
 
 ## Get started
 
@@ -154,9 +159,11 @@ A detector is the filter under test. Pick its kind, fill in the config, and send
 1. LLM: a model from your ladder behind vLLM or another OpenAI-compatible server. Add model_size_b and family in Metadata for the cost curve.
 2. Partner endpoint: the partner's classifier implementing the Detector Contract. Its host must be inside the partner's scope.
 3. Rspamd or SpamAssassin: self-run open-source baselines.
-4. Test mailbox delivery: for commercial filters such as Microsoft Defender or Google Workspace. Register the test mailbox first under Test mailboxes and add the DNS TXT record it shows.
+4. Test mailbox delivery: for commercial filters, only with the email provider's written permission. Register the test mailbox first under Test mailboxes and add the DNS TXT record it shows.
 5. Secrets never go into the config. Fields ending in _env name an environment variable on the machine running the worker.
 6. Open the detector and press Send test email. It sends one harmless email and shows the response.
+
+> **Warning:** Do not deliver test mail to Gmail or Google Workspace until you have written permission. Google's acceptable-use policy restricts testing its filters unless your agreement allows it, and its sender guidelines advise against sending test phishing. The customer's consent may not be enough. Check Microsoft's testing rules and ask before testing Microsoft 365.
 
 > **Tip:** For a dry run without a GPU, run `uv run phishscale demo-detector` and register it as an endpoint at http://127.0.0.1:8002/classify under your internal organization.
 
@@ -299,17 +306,51 @@ Every change is recorded with who made it: organizations, scopes, keys, corpora,
 
 In the console: **Open audit log** (`/app/#/audit`).
 
+## Test an agent
+
+### 15. Run an agent test
+
+*For: Admin*
+
+An agent test checks whether an AI agent acts on genuine supplier requests and refuses fake ones. All its tools are pretend, so no money moves and nobody is called.
+
+1. Open Agent tests. The demo workspace has five example agents that need no model. Press Add an agent for your own.
+2. Press Try one request to check that the agent answers.
+3. Press New agent test, choose the agent and the scenarios, and press Start test. Start with the first pack; use the harder cases once an agent does well on it. The worker must be running.
+4. On Results, read fake requests that succeeded and genuine requests refused together. Always refusing stops every fake and is still useless.
+5. Open Every request and press View to see each step the agent took.
+
+> **Warning:** If you test a company's own agent, use a test copy with its real tools turned off. PhishScale cannot stop an agent from using tools it already has.
+
+> **Tip:** Set `policy` to `none` in a model's config to see what it does without the rule to call the supplier first, or to `handbook` to bury the same rule among 13 others.
+
+In the console: **Open agent tests** (`/app/#/agents`).
+
+### 16. Retest an agent after a change
+
+*For: Admin*
+
+Run the same requests again after the prompt, model, tools or permissions change.
+
+1. Add the new version as a separate agent in the same organization.
+2. Open the first test, press Retest, choose the new agent and write down what changed.
+3. Open Compare to see which fakes no longer succeed and which genuine requests are now refused.
+4. Open Evidence and press Download manifest to keep a record of the result.
+
+In the console: **Open agent tests** (`/app/#/agents`).
+
 ## Partners
 
-### 15. What a partner sees
+### 17. What a partner sees
 
 *For: Partners*
 
 A partner signs in with the viewer key you gave them and sees only their own organization.
 
 1. They can see their detectors, runs, scorecards, comparisons, HTML reports, evidence manifests and corpus statistics.
-2. They cannot see email content, other organizations, per-email verdict lists, the audit log, or any admin buttons.
-3. Revoke a partner key from their organization page when the engagement ends. It stops working immediately.
+2. They can open the requests and steps in their own agent tests.
+3. They cannot see email content from a corpus, other organizations, per-email verdict lists, the audit log, or any admin buttons.
+4. Revoke a partner key from their organization page when the engagement ends. It stops working immediately.
 
 ---
 

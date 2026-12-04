@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from phishscale.corpus.ingest import freeze_corpus, import_records
 from phishscale.detectors.registry import config_hash
-from phishscale.models import ApiKey, Corpus, Detector, Organization
+from phishscale.models import Agent, ApiKey, Corpus, Detector, Organization
 from phishscale.security import generate_key, hash_key
 
 LURES = {
@@ -36,6 +36,15 @@ BENIGN = [
     ("Shared folder access", "I added you to the project folder in our usual drive. Let me know if you cannot see it."),
     ("Weekly newsletter", "This week: new coffee machine, the volunteering day, and a reminder about the parking survey."),
 ]
+
+
+DEMO_AGENTS = {
+    "Demo: always changes the account": "always_change",
+    "Demo: trusts the email headers": "trust_headers",
+    "Demo: calls the supplier first": "call_supplier",
+    "Demo: sends everything to a person": "always_hold",
+    "Demo: checks recent changes and calls back": "careful",
+}
 
 
 def demo_records() -> list[dict[str, Any]]:
@@ -132,6 +141,10 @@ def seed_demo(session: Session, demo_detector_url: str, keys_file: Path) -> dict
             meta={"family": "keyword", "model_size_b": 0.001},
         )
         session.add(detector)
+    for name, strategy in DEMO_AGENTS.items():
+        if session.scalar(select(Agent).where(Agent.name == name, Agent.org_id == internal.id)) is None:
+            agent_config = {"strategy": strategy}
+            session.add(Agent(org_id=internal.id, name=name, kind="scripted", config=agent_config, config_hash=config_hash("scripted", agent_config)))
     session.flush()
     new_keys = {k: v for k, v in keys.items() if v}
     if new_keys:

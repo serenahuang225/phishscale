@@ -1,19 +1,22 @@
 import { useState, type ChangeEvent } from "react";
 import { saveBlob } from "../../api/client";
 import { api } from "../../api/endpoints";
-import type { ManifestVerify, Run } from "../../api/types";
+import type { Manifest, ManifestVerify, Run } from "../../api/types";
 import { Badge, Button, Card, ErrorBox, KeyValue, Loading } from "../../components/ui";
 import { useToast } from "../../components/toast";
 import { date, shortId } from "../../format";
 import { useAction, useAsync } from "../../hooks";
 
-export function EvidenceTab({ run }: { run: Run }) {
+type EvidenceRun = Pick<Run, "id" | "status" | "created_by_name" | "approved_by_name" | "approved_at" | "approval_required">;
+
+export function EvidenceTab({ run, load, hint, note }: { run: EvidenceRun; load?: () => Promise<Manifest>; hint?: string; note?: string }) {
   const toast = useToast();
-  const manifest = useAsync(() => api.runs.manifest(run.id), [run.id, run.status]);
+  const fetchManifest = load ?? (() => api.runs.manifest(run.id));
+  const manifest = useAsync(fetchManifest, [run.id, run.status]);
   const [result, setResult] = useState<(ManifestVerify & { file: string }) | null>(null);
 
   const download = useAction(async () => {
-    const doc = manifest.data ?? (await api.runs.manifest(run.id));
+    const doc = manifest.data ?? (await fetchManifest());
     saveBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }), `phishscale-manifest-${shortId(run.id)}.json`);
   });
 
@@ -43,7 +46,7 @@ export function EvidenceTab({ run }: { run: Run }) {
     <div className="stack" style={{ gap: 16 }}>
       <Card
         title="Evidence manifest"
-        hint="A record of exactly what was sent to the detector and what came back, as SHA-256 hashes. It contains no email text."
+        hint={hint ?? "A record of exactly what was sent to the detector and what came back, as SHA-256 hashes. It contains no email text."}
         actions={
           <Button variant="primary" onClick={() => void download.run()} loading={download.busy} disabled={!manifest.data && !!manifest.error}>
             Download manifest
@@ -83,8 +86,9 @@ export function EvidenceTab({ run }: { run: Run }) {
               ]}
             />
             <p className="small muted">
-              Each item lists the email's content hash, the hash of the exact payload sent (after link sanitizing or decoding), when it was sent, and a
-              hash of the detector's raw verdict. Partners can keep the manifest with their report and verify it later.
+              {note ??
+                "Each item lists the email's content hash, the hash of the exact payload sent (after link sanitizing or decoding), when it was sent, and a hash of the detector's raw verdict."}{" "}
+              Partners can keep the manifest with their report and verify it later.
             </p>
           </div>
         )}

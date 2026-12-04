@@ -53,6 +53,7 @@ for (const part of GUIDE_PARTS) {
     lines.push(step.summary, "");
     step.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
     lines.push("");
+    if (step.warning) lines.push(`> **Warning:** ${step.warning}`, "");
     if (step.tip) lines.push(`> **Tip:** ${step.tip}`, "");
     for (const shot of step.shots) {
       lines.push(`![${shot.caption}](../web/public/tutorial/${shot.file})`, "");

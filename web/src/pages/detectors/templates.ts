@@ -19,7 +19,7 @@ export const KIND_INFO: Record<DetectorKind, { title: string; summary: string }>
   },
   mailbox: {
     title: "Test mailbox delivery",
-    summary: "Delivers inert test mail to a verified test mailbox and reads where it lands. For commercial filters such as Microsoft Defender or Google Workspace.",
+    summary: "Delivers inert test mail to a verified test mailbox and reads where it lands. For commercial filters, only with the provider's written permission.",
   },
 };
 

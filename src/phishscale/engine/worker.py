@@ -19,6 +19,7 @@ from phishscale.detectors.base import (
     MailboxTargetInfo,
 )
 from phishscale.controls import ControlError, check_egress, payload_sha256, require_scope
+from phishscale.engine.agent_runs import AgentRunner
 from phishscale.engine.payloads import build_payload
 from phishscale.models import (
     Detector as DetectorRow,
@@ -73,6 +74,7 @@ class Worker:
         self.transport = transport
         self._detectors: dict[str, Detector | MailboxDetector] = {}
         self._pools: dict[str, ThreadPoolExecutor] = {}
+        self.agents = AgentRunner(factory, self.settings, transport)
 
     def run_forever(self, stop: threading.Event | None = None) -> None:
         stop = stop or threading.Event()
@@ -109,7 +111,7 @@ class Worker:
             for run_id in list(self._detectors):
                 if run_id not in active:
                     self._release(run_id)
-        return processed
+        return processed + self.agents.tick(self.clock)
 
     def _recover_leases(self, session: Session) -> None:
         now = self.clock()

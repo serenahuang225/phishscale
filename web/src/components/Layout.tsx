@@ -8,6 +8,7 @@ const LINKS: { to: string; label: string; section?: string; adminOnly?: boolean 
   { to: "/", label: "Overview" },
   { to: "/guide", label: "Guide" },
   { to: "/runs", label: "Runs", section: "Benchmark" },
+  { to: "/agents", label: "Agent tests" },
   { to: "/cost-curve", label: "Cost curve" },
   { to: "/corpora", label: "Corpora", section: "Data" },
   { to: "/detectors", label: "Detectors", section: "Connections" },

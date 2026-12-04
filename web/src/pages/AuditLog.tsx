@@ -26,6 +26,10 @@ function actionTone(action: string): Tone {
 function targetPath(event: AuditEvent): string | null {
   if (!event.target_id) return null;
   switch (event.target_type) {
+    case "agent":
+      return "/agents";
+    case "agent_run":
+      return event.target_id ? `/agents/runs/${event.target_id}` : null;
     case "run":
       return `/runs/${event.target_id}`;
     case "detector":
